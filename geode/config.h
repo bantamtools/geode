@@ -5,6 +5,13 @@
 #define GEODE_THREAD_SAFE 1
 #endif
 
+<<<<<<< HEAD
+=======
+#ifndef GEODE_BLAS
+#define GEODE_BLAS
+#endif
+
+>>>>>>> python3-updates
 #ifndef GEODE_GMP
 #define GEODE_GMP
 #endif

@@ -10,7 +10,7 @@ except ImportError:
     from pipes import quote # Python 2.7
 
 def die(message):
-  print(sys.stderr,'fatal:',message)
+  print('fatal:',message, file=sys.stderr)
   sys.exit(1)
 
 # Require a recent version of scons
@@ -159,7 +159,7 @@ options(env,
   ('skip_libs', 'list of libraries to skip', []),
   ('skip_programs','Build libraries only',0),
   ('base','Standard base directory for headers and libraries',env['base']),
-  ('cxxflags_extra','',['-Wno-undefined-var-template','-Wno-instantiation-after-specialization', '-Wno-unknown-warning-option']),
+  ('cxxflags_extra','',['-Wno-undefined-var-template','-Wno-instantiation-after-specialization', '-Wno-unknown-warning-option', '-w']),
   ('linkflags_extra','',[]),
   ('cpppath_extra','',['/usr/local/include']),
   ('libpath_extra','',['/usr/local/lib']),
@@ -346,7 +346,7 @@ if env['openmp']:
   elif not clang:
     env.Append(CXXFLAGS='-fopenmp',LINKFLAGS='-fopenmp')
   else:
-    print(sys.stderr, 'Warning: clang doesn\'t know how to do OpenMP, so many things will be slower')
+    print('Warning: clang doesn\'t know how to do OpenMP, so many things will be slower', file=sys.stderr)
 
 # Work around apparent bug in variable expansion
 env.Replace(prefix_lib=env.subst(env['prefix_lib']))
@@ -367,7 +367,7 @@ def external(env,name,lazy=1,**kwargs):
     if name in lazy_externals:
       del lazy_externals[name]
     if kwargs.get('required'):
-      print(sys.stderr, 'FATAL: %s is required.  See config.log for error details.'%name)
+      print('FATAL: %s is required.  See config.log for error details.'%name, file=sys.stderr)
       Exit(1)
 
   # Do we want to use this external?
@@ -474,11 +474,11 @@ def external_helper(env,name,default=0,dir=0,flags=(),cxxflags='',linkflags='',c
 
     # Match the configure environment to how we'll actually build things
     env_conf = env.Clone()
-    for n in externals.keys():
+    for n in list(externals.keys()):
       env_conf['need_'+n] = 0
     env_conf['need_'+name] = 1
     env_conf = link_flags(env_conf)
-    libraries = [externals[n] for n in externals.keys() if env_conf.get('need_'+n)]
+    libraries = [externals[n] for n in list(externals.keys()) if env_conf.get('need_'+n)]
     def absorb(source,**kwargs):
       for k,v in kwargs.items():
         env_conf[k] = v
@@ -527,7 +527,7 @@ def link_flags(env):
   add_dependencies(env_link)
   workaround = env.get('need_qt',0)
 
-  for name,lib in externals.items():
+  for name,lib in list(externals.items()):
     if env_link.get('need_'+name):
       all_uses.append('need_'+name)
       env_link.Append(LINKFLAGS=lib['linkflags'],LIBS=lib['libs'],FRAMEWORKPATH=lib['frameworkpath'],FRAMEWORKS=lib['frameworks'])
@@ -550,7 +550,7 @@ copied_files = set()
 def copy_files(env):
   env_copy = env.Clone()
   add_dependencies(env_copy)
-  for name,lib in externals.items():
+  for name,lib in list(externals.items()):
     if env['need_'+name]:
       for cp in lib['copy']:
         target = env['prefix_bin']+cp
@@ -578,7 +578,7 @@ def objects_helper(env,source,libraries,builder):
   return builder(source,CPPPATH=cpppath_reversed[::-1],CPPPATH_HIDDEN=cpppath_hidden_reversed[::-1],FRAMEWORKPATH=frameworkpath,FRAMEWORKS=frameworks,CXXFLAGS=cxxflags)
 def objects(env,sources):
   add_dependencies(env)
-  libraries = [externals[name] for name in externals.keys() if env['need_'+name]]
+  libraries = [externals[name] for name in list(externals.keys()) if env['need_'+name]]
   for lib in libraries:
     if lib['callback'] is not None:
       env = env.Clone()
@@ -712,7 +712,7 @@ def config_header(env,name,extra=()):
     if not env['shared']:
       flags.append('GEODE_SINGLE_LIB')
     flags.extend(('_CRT_SECURE_NO_DEPRECATE','NOMINMAX','_USE_MATH_DEFINES'))
-  for n,lib in externals.items():
+  for n,lib in list(externals.items()):
     if env.get('need_'+n):
       flags.extend(lib['flags'])
   # Turn off boost::exceptions to avoid completely useless code bloat
@@ -884,7 +884,7 @@ def configure_blas(env,blas):
       print('configuring blas: using %s'%kind)
       blas['requires'] = [kind]
       return 1
-  print(sys.stderr, "disabling blas: can't find any variant, tried %s, and %s"%(', '.join(kinds[:-1]),kinds[-1]))
+  print("disabling blas: can't find any variant, tried %s, and %s"%(', '.join(kinds[:-1]),kinds[-1]), file=sys.stderr)
   return 0
 external(env,'blas',default=1,flags=['GEODE_BLAS'],configure=configure_blas)
 
