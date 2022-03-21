@@ -539,8 +539,8 @@ def link_flags(env):
       env_link.PrependUnique(LIBPATH=lib['libpath'])
       if workaround: # Prevent qt tool from dropping include paths when building moc files
         env_link.PrependUnique(CPPPATH=lib['cpppath'])
-      if 'rpath' in lib:
-        env_link.PrependUnique(RPATH=lib['rpath'])
+     # if 'rpath' in lib:
+     #  env_link.PrependUnique(RPATH=lib['rpath'])
       if lib['callback'] is not None:
         lib['callback'](env_link)
   return env_link
