@@ -153,7 +153,7 @@ options(env,
   ('syntax','check syntax only',0),
   ('use_latex','Use latex (mostly for internal technical documents)',0),
   ('thread_safe','use thread safe reference counting in pure C++ code',1),
-  ('optimizations','override default optimization settings','<default>'),
+  ('optimizations','override default optimization settings',''),
   ('sse','Use SSE if available',1),
   ('skip','list of modules to skip',[]),
   ('skip_libs', 'list of libraries to skip', []),
@@ -286,6 +286,7 @@ else:
   elif env['arch']=='corei7':  machine_flags = ' -march=corei7 '
   elif env['arch']=='x86-64':  machine_flags = ' -march=x86-64 -mtune=generic '
   elif env['arch']=='powerpc': machine_flags = ''
+  elif env['arch']=='armv8-a':  machine_flags = ' -march=armv8-a -mtune=native '
   elif env['arch']=='native':  machine_flags = ' -march=native -mtune=native '+ifsse('')
   else: machine_flags = ''
   env.Append(CXXFLAGS=machine_flags)
