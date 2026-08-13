@@ -290,6 +290,16 @@ else:
   elif env['arch']=='native':  machine_flags = ' -march=native -mtune=native '+ifsse('')
   else: machine_flags = ''
   env.Append(CXXFLAGS=machine_flags)
+  # Darwin only: clang needs an explicit -arch fat-binary selector to actually target a
+  # non-host architecture (e.g. cross-compiling x86-64 output from an arm64 host, or vice
+  # versa); -march= alone only tunes codegen for whatever arch clang already defaults to
+  # (the host arch), so without -arch a cross-arch -march= value is rejected outright.
+  # The link step must match, hence LINKFLAGS too. Scoped to Darwin since -arch is an
+  # Apple-toolchain-specific flag with no equivalent meaning on Linux/Windows.
+  if darwin:
+    apple_arch = {'x86-64':'x86_64','armv8-a':'arm64'}.get(env['arch'])
+    if apple_arch:
+      env.Append(CXXFLAGS=' -arch '+apple_arch,LINKFLAGS=' -arch '+apple_arch)
   # Type specific flags
   if env['type']=='optdebug': env.Append(CXXFLAGS=' -g3')
   if env['type']=='release' or env['type']=='optdebug' or env['type']=='profile':
