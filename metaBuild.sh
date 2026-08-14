@@ -22,6 +22,13 @@ if [ "$1" = "clean" ] || [ "$1" = "debug" ] || [ "$1" = "release" ]; then
   elif echo "$SYSTEM_NAME" | grep -q "MINGW64_NT"; then
     # Windows specific config:
     args+=(libs_extra=psapi)
+    # MinGW DLLs don't export symbols by default the way Unix .so/.dylib do (this
+    # build's shared=1 is unconditional across all platforms, further down) --
+    # without this, consumers outside geode's own build (e.g. otherplan's
+    # Otherplan-openmesh static lib, which calls into geode::) fail to link with
+    # "undefined reference" for every geode symbol, even though geode itself builds
+    # and the app's CMake correctly finds libgeode.dll.a.
+    args+=(linkflags_extra=-Wl,--export-all-symbols)
     args+=(use_openmesh=0 Werror=0 openmesh_libpath=#/../OpenMesh-2.0/build/Build/lib openmesh_publiclibs='OpenMeshCore,OpenMeshTools' openmesh_include=#/../OpenMesh-2.0/src)
   elif echo "$SYSTEM_NAME" | grep -q "MSYS"; then
     echo "ERROR: the MSYS shell is not supported. Please use the MinGW-w64 Win64 Shell instead."

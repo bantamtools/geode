@@ -34,7 +34,13 @@ def options(env,*vars):
       try:
         value = int(value)
       except ValueError:
-        if ',' in value:
+        # linkflags_extra excluded: a single flag can legitimately contain a comma
+        # (GCC's -Wl,option passthrough syntax), and splitting it apart breaks it —
+        # e.g. -Wl,--export-all-symbols becomes two invalid tokens ['-Wl',
+        # '--export-all-symbols'] instead of surviving as one. Every other
+        # comma-separated list option here (skip, skip_libs, cxxflags_extra, etc.)
+        # doesn't carry commas *within* a single item, so this doesn't affect them.
+        if name != 'linkflags_extra' and ',' in value:
           value = value.split(',')
         else:
           pass
