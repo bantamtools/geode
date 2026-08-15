@@ -17,31 +17,42 @@ if [ "$1" = "clean" ] || [ "$1" = "debug" ] || [ "$1" = "release" ]; then
   args+=(arch=$ARCH)
   if [ "$SYSTEM_NAME" = "Darwin" ]; then
     # OSX specific config:
+    args+=(shared=1)
     args+=(use_openmesh=0 openmesh_libpath=#/../OpenMesh-2.0/build/Build/lib/OpenMesh openmesh_publiclibs='OpenMeshCore,OpenMeshTools' openmesh_include=#/../OpenMesh-2.0/src)
     echo "" # Can't have an empty if block
   elif echo "$SYSTEM_NAME" | grep -q "MINGW64_NT"; then
     # Windows specific config:
     args+=(libs_extra=psapi)
-    # MinGW DLLs don't export symbols by default the way Unix .so/.dylib do (this
-    # build's shared=1 is unconditional across all platforms, further down) --
-    # without this, consumers outside geode's own build (e.g. otherplan's
-    # Otherplan-openmesh static lib, which calls into geode::) fail to link with
-    # "undefined reference" for every geode symbol, even though geode itself builds
-    # and the app's CMake correctly finds libgeode.dll.a.
-    args+=(linkflags_extra=-Wl,--export-all-symbols)
+    # Windows builds geode as a STATIC library (shared=0 below), not shared=1 like
+    # Darwin/Linux. A -Wl,--export-all-symbols DLL-export approach was tried first
+    # and rejected: geode/utility/config.h's GEODE_EXPORT resolves to
+    # __attribute__((visibility("default"))) whenever __GNUC__ is defined (true for
+    # MinGW GCC too, not just real Unix compilers) rather than __declspec(dllexport)
+    # -- that attribute has no real effect on a Windows DLL's PE export table, so
+    # every explicitly-annotated symbol (e.g. the IOError/KeyError exception
+    # constructors) was silently never exported, while --export-all-symbols'
+    # blanket fallback still didn't reliably cover them either. Static linking
+    # sidesteps DLL export semantics entirely -- every compiled symbol is simply
+    # available to whatever links the archive, matching how this already works on
+    # Darwin/Linux in spirit (no export-list bookkeeping needed there either).
+    args+=(shared=0)
     args+=(use_openmesh=0 Werror=0 openmesh_libpath=#/../OpenMesh-2.0/build/Build/lib openmesh_publiclibs='OpenMeshCore,OpenMeshTools' openmesh_include=#/../OpenMesh-2.0/src)
   elif echo "$SYSTEM_NAME" | grep -q "MSYS"; then
     echo "ERROR: the MSYS shell is not supported. Please use the MinGW-w64 Win64 Shell instead."
     exit 1
   elif echo "$SYSTEM_NAME" | grep -q "Linux"; then
+    args+=(shared=1)
     args+=(use_openmesh=0 openmesh_libpath=#/../OpenMesh-2.0/build/Build/lib/OpenMesh openmesh_publiclibs='OpenMeshCore,OpenMeshTools' openmesh_include=#/../OpenMesh-2.0/src)
   else
     echo "ERROR: Unrecognized or unsupported platform: $SYSTEM_NAME!"
     exit 1
   fi
 
+  # shared is now set per-platform above (Windows: 0, Darwin/Linux: 1) -- it used to
+  # be unconditional shared=1 here, which would have silently overridden Windows'
+  # shared=0 since scons ARGUMENTS parsing is last-value-wins on repeated keys.
   args+=(use_python=0 use_libjpeg=0 use_libpng=0 use_openexr=0 use_boost=0)
-  args+=(shared=1 install=0)
+  args+=(install=0)
   args+=(use_gmp=1 gmp_libpath=#/../mpir/.libs/ gmp_include=#/../mpir/)
 
   if [ "$1" = "debug" ]; then
